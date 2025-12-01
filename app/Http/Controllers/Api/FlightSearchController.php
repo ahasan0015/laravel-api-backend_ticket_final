@@ -1,29 +1,37 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class FlightSearchController extends Controller
 {
-    // Show search form
+    /**
+     * Get all airports for search dropdowns
+     */
     public function index()
     {
         $airports = DB::table('airports')->get();
-        return view('admin.pages.flights.search', compact('airports'));
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Airports fetched successfully',
+            'data' => $airports
+        ], 200);
     }
 
-    // Search results
+    /**
+     * Search flights
+     */
     public function search(Request $request)
     {
         $request->validate([
             'from' => 'required|integer',
             'to' => 'required|integer|different:from',
-            'date' => 'required|date'
+            'date' => 'required|date',
         ]);
-
-        $airports = DB::table('airports')->get();
 
         $flights = DB::table('flights as f')
             ->join('airlines as a', 'f.airline_id', '=', 'a.id')
@@ -40,6 +48,10 @@ class FlightSearchController extends Controller
             )
             ->get();
 
-        return view('admin.pages.flights.search', compact('airports', 'flights'));
+        return response()->json([
+            'status' => true,
+            'message' => 'Flight search results loaded',
+            'data' => $flights
+        ], 200);
     }
 }

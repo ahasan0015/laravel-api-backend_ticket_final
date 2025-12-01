@@ -1,13 +1,16 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class FlightBookingController extends Controller
 {
-    // Booking ফর্ম দেখানো
+    /**
+     * Show flight booking details
+     */
     public function show($id)
     {
         $flight = DB::table('flights as f')
@@ -24,58 +27,64 @@ class FlightBookingController extends Controller
             ->first();
 
         if (!$flight) {
-            abort(404, "Flight পাওয়া যায়নি");
+            return response()->json([
+                'status' => false,
+                'message' => 'Flight not found'
+            ], 404);
         }
 
-        return view('admin.pages.flights.booking', compact('flight'));
+        return response()->json([
+            'status' => true,
+            'message' => 'Flight details fetched successfully',
+            'data' => $flight
+        ], 200);
     }
 
-    // Booking সাবমিট করা
+    /**
+     * Store flight booking
+     */
     public function store(Request $request, $id)
     {
         $request->validate([
-            'name' => 'required|string',
-            'email' => 'required|email',
-            'phone' => 'required|string',
-            'seat_class' => 'required|string',
+            'name'        => 'required|string',
+            'email'       => 'required|email',
+            'phone'       => 'required|string',
+            'seat_class'  => 'required|string|in:Economy,Business',
         ]);
 
         $flight = DB::table('flights')->where('id', $id)->first();
+
         if (!$flight) {
-            return redirect()->back()->with('error', 'Flight not found');
+            return response()->json([
+                'status' => false,
+                'message' => 'Flight not found'
+            ], 404);
         }
 
         // Booking save
         $bookingId = DB::table('bookings')->insertGetId([
-            'user_id' => null, // যদি login system থাকে, Auth::id() ব্যবহার করুন
-            'booking_type_id' => 1, // Regular
-            'total_price' => $flight->price,
-            'status_id' => 1, // Pending
-            'created_at' => now(),
-            'updated_at' => now(),
+            'user_id'        => null, // use Auth::id() if needed
+            'booking_type_id' => 1,
+            'total_price'    => $flight->price,
+            'status_id'      => 1, 
+            'created_at'     => now(),
+            'updated_at'     => now(),
         ]);
 
-        // Booking flight save
+        // Save booking flight details
         DB::table('booking_flights')->insert([
-            'booking_id' => $bookingId,
-            'flight_id' => $flight->id,
+            'booking_id'    => $bookingId,
+            'flight_id'     => $flight->id,
             'seat_class_id' => ($request->seat_class == 'Business') ? 2 : 1,
-            'price' => $flight->price,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'price'         => $flight->price,
+            'created_at'    => now(),
+            'updated_at'    => now(),
         ]);
 
-        // Passenger save
-        // DB::table('passengers')->insert([
-        //     'booking_id' => $bookingId,
-        //     'name' => $request->name,
-        //     'age' => null,
-        //     'passport_number' => null,
-        //     'nationality' => 'Bangladeshi',
-        //     'created_at' => now(),
-        //     'updated_at' => now(),
-        // ]);
-
-        return redirect()->back()->with('success', 'Booking Completed Successfully! Booking ID: ' . $bookingId);
+        return response()->json([
+            'status' => true,
+            'message' => 'Booking completed successfully!',
+            'booking_id' => $bookingId
+        ], 201);
     }
 }
