@@ -20,8 +20,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        User::factory(50)->create();
         Role::factory(5)->create();
+        User::factory(50)->create();
         Airline::factory(30)->create();
         Airports::factory(40)->create();
         FlightType::factory(3)->create();
